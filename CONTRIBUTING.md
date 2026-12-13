@@ -1,6 +1,6 @@
 # Contributing to Keyshift
 
-Start with the [open issues](https://github.com/matt0day/Keyshift/issues). For larger changes, open a proposal so people can discuss the expected behavior before implementation.
+Start with the [open issues](https://github.com/matt0day/Keyshift/issues). Before proposing a feature, check the [product boundaries](docs/operations.md#what-to-decline) and identify the repeated action or failure it removes.
 
 ## Build locally
 
@@ -31,7 +31,7 @@ To build the per-user installer, compile the app first and run `ISCC.exe setup.i
 
 The profile suite tests migration, adding a third device, missing layouts, simulated French and German layout options, editing and removal. The character test uses simulated device identifiers and a hidden window. It checks eight character results at scan code 0x27, including a device that should be ignored. It cannot reproduce physical key timing.
 
-For a change to input handling, also try real keyboards in a plain text editor. Alternate between them without a modifier and note the first and subsequent characters. Repeat after reconnecting the external keyboard. Check that pausing leaves manual layout selection alone. State which checks you ran and which you could not run.
+For a change to input handling, also try real keyboards in a plain text editor. Alternate without a modifier. Report only aggregate first-key and later mismatch counts. Never record the characters typed. Repeat after reconnecting the external keyboard. Check that pausing leaves manual layout selection alone. State which checks you ran and which you could not run.
 
 ## Submit a pull request
 

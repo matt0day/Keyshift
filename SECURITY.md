@@ -2,6 +2,8 @@
 
 For a suspected vulnerability, use [Report a vulnerability](https://github.com/matt0day/Keyshift/security/advisories/new) on GitHub. If absent, open a blank-content issue titled “Private reporting channel requested” with no details. Wait for a private channel before sharing anything technical. Never post raw device paths, settings, entered text, credentials, personal screenshots or exploitable details publicly. Share affected version, Windows version, impact and minimal synthetic reproduction privately. The maintainer coordinates disclosure with the reporter. Prioritize the latest release, with no guaranteed response time or backports.
 
+Core switching and setup must work locally without accounts, tracking or a network connection. Keep timing studies limited to aggregate outcomes. Improvements must preserve Windows security boundaries, application stability and the ability to pause.
+
 ## Trust boundaries and controls
 
 | Boundary and risk | Required control and verification |
