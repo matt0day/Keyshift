@@ -51,22 +51,44 @@ partial class LayoutSwitch {
     string[] prefixes=new string[0];
     static readonly XmlSerializer serializer=new XmlSerializer(typeof(List<Assignment>));
     void LoadDevices() {
-        entries.Clear();
-        var legacy=Path.Combine(folder,"devices.txt");
-        var rules=Path.Combine(folder,"rules.txt");
-        prefixes=File.Exists(rules)?File.ReadAllLines(rules):new string[0];
-        if(File.Exists(FileName)) {
-            using(var reader=System.Xml.XmlReader.Create(FileName,new System.Xml.XmlReaderSettings {MaxCharactersInDocument=1048576,XmlResolver=null}))
-                entries.AddRange((List<Assignment>)serializer.Deserialize(reader));
-        } else if(File.Exists(legacy)) {
-            var ids=File.ReadAllLines(legacy);
-            if(ids.Length==2 && ids[0]!=ids[1]) {
-                entries.Add(new Assignment {Name="Laptop",Device=ids[0],Layout=Legacy("00000816")});
-                entries.Add(new Assignment {Name="External",Device=ids[1],Layout=Legacy("00000409")});
-                Save(entries);
-            }
+        try { ReadProfiles(); }
+        catch(Exception ex) {
+            throw new InvalidDataException("Could not load keyboard profiles. Exit Keyshift and back up %LOCALAPPDATA%\\Keyshift before repairing or renaming invalid settings.",ex);
         }
         CacheDevices();
+    }
+    static string[] LegacyLines(string path) {
+        if(!File.Exists(path)) return new string[0];
+        if(new FileInfo(path).Length>1048576) throw new InvalidDataException("Legacy settings too large.");
+        return File.ReadAllLines(path);
+    }
+    void ReadProfiles() {
+        var next=new List<Assignment>();
+        bool migrate=false;
+        var legacy=Path.Combine(folder,"devices.txt");
+        var rules=Path.Combine(folder,"rules.txt");
+        var nextPrefixes=LegacyLines(rules);
+        if(File.Exists(FileName)) {
+            using(var reader=System.Xml.XmlReader.Create(FileName,new System.Xml.XmlReaderSettings {MaxCharactersInDocument=1048576,XmlResolver=null}))
+                next.AddRange((List<Assignment>)serializer.Deserialize(reader));
+        } else if(File.Exists(legacy)) {
+            var ids=LegacyLines(legacy);
+            if(ids.Length==2 && ids[0]!=ids[1]) {
+                next.Add(new Assignment {Name="Laptop",Device=ids[0],Layout=Legacy("00000816")});
+                next.Add(new Assignment {Name="External",Device=ids[1],Layout=Legacy("00000409")});
+                migrate=true;
+            }
+        }
+        var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach(var a in next) {
+            if(a==null || String.IsNullOrWhiteSpace(a.Device) || String.IsNullOrWhiteSpace(a.Name)
+                || String.IsNullOrWhiteSpace(a.Layout) || !seen.Add(a.Device))
+                throw new InvalidDataException("A keyboard assignment is incomplete or duplicated.");
+        }
+        if(migrate) Save(next);
+        entries.Clear();
+        entries.AddRange(next);
+        prefixes=nextPrefixes;
     }
     void Save(List<Assignment> next) {
         Directory.CreateDirectory(folder);
