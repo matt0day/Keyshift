@@ -28,7 +28,7 @@ On the first launch without an XML profile, Keyshift imports the previous versio
 
 ## Recover settings
 
-If loading fails, exit Keyshift and make a private backup of the entire settings folder. Keep the original files. Move invalid settings out of that folder and restore a known good copy, or start fresh and pair again. Move the old devices.txt too if you do not want automatic migration. Never attach these files to a public report.
+If loading fails, exit Keyshift and make a private backup of the entire settings folder. Keep the original files. Move invalid settings out of that folder and restore a known good copy, or start fresh and pair again. Move the old devices.txt too if you do not want automatic migration. An invalid reload blocks edits until a successful refresh. Never attach these files to a public report.
 
 ## Update or uninstall
 

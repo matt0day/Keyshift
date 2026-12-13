@@ -62,22 +62,26 @@ partial class LayoutSwitch {
         if(new FileInfo(path).Length>1048576) throw new InvalidDataException("Legacy settings too large.");
         return File.ReadAllLines(path);
     }
+    bool settingsBlocked;
     void ReadProfiles() {
+        settingsBlocked=true;
         var next=new List<Assignment>();
         bool migrate=false;
         var legacy=Path.Combine(folder,"devices.txt");
         var rules=Path.Combine(folder,"rules.txt");
         var nextPrefixes=LegacyLines(rules);
         if(File.Exists(FileName)) {
+            var events=new System.Xml.Serialization.XmlDeserializationEvents();
+            events.OnUnknownElement=delegate {throw new InvalidDataException("Unknown profile element.");};
             using(var reader=System.Xml.XmlReader.Create(FileName,new System.Xml.XmlReaderSettings {MaxCharactersInDocument=1048576,XmlResolver=null}))
-                next.AddRange((List<Assignment>)serializer.Deserialize(reader));
+                next.AddRange((List<Assignment>)serializer.Deserialize(reader,events));
         } else if(File.Exists(legacy)) {
             var ids=LegacyLines(legacy);
-            if(ids.Length==2 && ids[0]!=ids[1]) {
-                next.Add(new Assignment {Name="Laptop",Device=ids[0],Layout=Legacy("00000816")});
-                next.Add(new Assignment {Name="External",Device=ids[1],Layout=Legacy("00000409")});
-                migrate=true;
-            }
+            if(ids.Length!=2 || ids[0]==ids[1])
+                throw new InvalidDataException("Expected two distinct legacy devices.");
+            next.Add(new Assignment {Name="Laptop",Device=ids[0],Layout=Legacy("00000816")});
+            next.Add(new Assignment {Name="External",Device=ids[1],Layout=Legacy("00000409")});
+            migrate=true;
         }
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach(var a in next) {
@@ -85,12 +89,18 @@ partial class LayoutSwitch {
                 || String.IsNullOrWhiteSpace(a.Layout) || !seen.Add(a.Device))
                 throw new InvalidDataException("A keyboard assignment is incomplete or duplicated.");
         }
-        if(migrate) Save(next);
+        if(migrate) WriteProfiles(next);
         entries.Clear();
         entries.AddRange(next);
         prefixes=nextPrefixes;
+        settingsBlocked=false;
     }
     void Save(List<Assignment> next) {
+        if(settingsBlocked)
+            throw new InvalidOperationException("Settings were not loaded. Restore them and use Refresh layouts before saving.");
+        WriteProfiles(next);
+    }
+    void WriteProfiles(List<Assignment> next) {
         Directory.CreateDirectory(folder);
         string temp=FileName+".tmp";
         using(var file=File.Create(temp)) serializer.Serialize(file,next);

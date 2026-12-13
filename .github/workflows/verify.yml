@@ -17,15 +17,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Identify sensitive changes
         shell: pwsh
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          $files = git diff --name-only HEAD^ HEAD
-          if ($LASTEXITCODE) { throw 'Cannot compare revision' }
+          if ($env:BASE -match '^[0-9a-f]{40}$' -and $env:BASE -notmatch '^0+$') {
+            $files = git diff --name-only --no-renames $env:BASE HEAD
+            if ($LASTEXITCODE) { throw 'Cannot compare revision' }
+          } else {
+            Write-Output '::notice::No base revision. Review the full source tree.'
+            $files = git ls-files
+          }
           if ($files -match '^(src/|tests/|\.github/|\.codex/|build\.cmd|setup\.iss|AGENTS\.md)') {
             Write-Output '::notice::Sensitive paths changed. Require maintainer review of trust boundaries and test evidence.'
           }
+      - name: Validate specialist profiles
+        shell: pwsh
+        run: |
+          @'
+          import pathlib, tomllib
+          for name in ("verification", "input-safety"):
+              data = tomllib.loads(pathlib.Path(f".codex/agents/{name}.toml").read_text(encoding="utf-8-sig"))
+              if data["name"] != name or not data["description"] or not data["developer_instructions"]:
+                  raise ValueError("Invalid agent profile")
+          '@ | python -I -
       - name: Check documentation, policy and synthetic profiles
         shell: pwsh
         run: ./tests/Check.ps1
@@ -41,7 +58,6 @@ jobs:
           Push-Location bin
           $hash = (Get-FileHash Keyshift.exe).Hash
           "$hash  Keyshift.exe" | Set-Content SHA256SUMS.txt -Encoding ascii
-          if ((Get-FileHash Keyshift.exe).Hash -ne (Get-Content SHA256SUMS.txt).Substring(0,64)) { throw 'Checksum mismatch' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         with:

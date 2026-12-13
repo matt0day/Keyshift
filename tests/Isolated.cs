@@ -17,7 +17,10 @@ partial class LayoutSwitch {
         catch(InvalidDataException){failed=true;}
         catch(InvalidOperationException){failed=true;}
         catch(System.Xml.XmlException){failed=true;}
-        Expect(failed && entries.Count==3 && LayoutFor("third")==new IntPtr(3)
+        bool blocked=false;
+        try { Save(new List<Assignment>()); }
+        catch(InvalidOperationException) {blocked=true;}
+        Expect(failed && blocked && entries.Count==3 && LayoutFor("third")==new IntPtr(3)
             && File.ReadAllText(FileName)==xml,label);
     }
     void Exercise() {
@@ -45,6 +48,8 @@ partial class LayoutSwitch {
         cache[new IntPtr(9)]=IntPtr.Zero;
         Route(new IntPtr(9),new IntPtr(8));
         Expect(desired==IntPtr.Zero,"unknown device ignored");
+        var backup=File.ReadAllText(FileName);
+        Reject("<ArrayOfAssignment><Unexpected/></ArrayOfAssignment>","unsupported element");
         Reject("<broken","malformed");
         Reject("","empty file");
         Reject("<ArrayOfAssignment><Assignment /></ArrayOfAssignment>","missing fields");
@@ -52,6 +57,9 @@ partial class LayoutSwitch {
         Reject("<ArrayOfAssignment>"+row+row+"</ArrayOfAssignment>","duplicate");
         Reject("<ArrayOfAssignment>"+new string(' ',1048600)+"</ArrayOfAssignment>","oversize");
         Reject("<!DOCTYPE x><ArrayOfAssignment/>","DTD rejected");
+        File.WriteAllText(FileName,backup);
+        ReadProfiles();
+        Expect(entries.Count==3 && !settingsBlocked,"recover after restore");
         Save(new List<Assignment>());ReadProfiles();
         Expect(entries.Count==0,"removed profiles stay removed");
     }
