@@ -1,0 +1,71 @@
+name: Verify Keyshift
+on:
+  pull_request:
+  push:
+    branches: [main, 'ops/**', 'release/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Identify sensitive changes
+        shell: pwsh
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ($env:BASE -match '^[0-9a-f]{40}$' -and $env:BASE -notmatch '^0+$') {
+            $files = git diff --name-only --no-renames $env:BASE HEAD
+            if ($LASTEXITCODE) { throw 'Cannot compare revision' }
+          } else {
+            Write-Output '::notice::No base revision. Review the full source tree.'
+            $files = git ls-files
+          }
+          if ($files -match '^(src/|tests/|\.github/|\.codex/|build\.cmd|setup\.iss|AGENTS\.md)') {
+            Write-Output '::notice::Sensitive paths changed. Require maintainer review of trust boundaries and test evidence.'
+          }
+      - name: Validate specialist profiles
+        shell: pwsh
+        run: |
+          @'
+          import pathlib, tomllib
+          for name in ("verification", "input-safety"):
+              data = tomllib.loads(pathlib.Path(f".codex/agents/{name}.toml").read_text(encoding="utf-8-sig"))
+              if data["name"] != name or not data["description"] or not data["developer_instructions"]:
+                  raise ValueError("Invalid agent profile")
+          '@ | python -I -
+      - name: Check documentation, policy and synthetic profiles
+        shell: pwsh
+        run: ./tests/Check.ps1
+      - name: Build Windows executable
+        shell: cmd
+        run: build.cmd
+      - name: Prepare unsigned portable candidate
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE bin/LICENSE.txt
+          $env:GITHUB_SHA | Set-Content bin/SOURCE.txt -Encoding ascii
+          Push-Location bin
+          $hash = (Get-FileHash Keyshift.exe).Hash
+          "$hash  Keyshift.exe" | Set-Content SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          name: unsigned-portable-${{ github.sha }}
+          path: |
+            bin/Keyshift.exe
+            bin/LICENSE.txt
+            bin/SOURCE.txt
+            bin/SHA256SUMS.txt
+          retention-days: 7
+          if-no-files-found: error

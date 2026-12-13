@@ -26,6 +26,10 @@ Your profile list lives in `%LOCALAPPDATA%\Keyshift\keyboards.xml`. Keep it priv
 
 On the first launch without an XML profile, Keyshift imports the previous version’s `devices.txt` if present. It keeps the original file. Existing `rules.txt` prefix overrides for PT, US and IGNORE still apply to unassigned devices. Exact assignments take priority. Exit Keyshift and rename the legacy rules file if you want to disable these overrides.
 
+## Recover settings
+
+If loading fails, exit Keyshift and make a private backup of the entire settings folder. Keep the original files. Move invalid settings out of that folder and restore a known good copy, or start fresh and pair again. Move the old devices.txt too if you do not want automatic migration. An invalid reload blocks edits until a successful refresh. Never attach these files to a public report.
+
 ## Update or uninstall
 
 Right-click the tray icon and choose **Exit** before updating or uninstalling. Run the new installer to update. To uninstall, use Windows **Settings → Apps → Installed apps → Keyshift → Uninstall**. Your profile data stays in place for a future installation. Delete the remaining Keyshift settings folder if you want to remove those profiles.

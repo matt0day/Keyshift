@@ -1,6 +1,6 @@
 # Contributing to Keyshift
 
-Start with the [open issues](https://github.com/matt0day/Keyshift/issues). For larger changes, open a proposal so people can discuss the expected behavior before implementation.
+Start with the [open issues](https://github.com/matt0day/Keyshift/issues). Before proposing a feature, check the [product boundaries](docs/operations.md#what-to-decline) and identify the repeated action or failure it removes.
 
 ## Build locally
 
@@ -9,6 +9,7 @@ Use an interactive x64 Windows session with .NET Framework 4.8. The character in
 ```powershell
 git switch -c improve-keyboard-switching
 .\build.cmd
+.\tests\Check.ps1
 .\tests\Test.ps1
 ```
 
@@ -30,7 +31,7 @@ To build the per-user installer, compile the app first and run `ISCC.exe setup.i
 
 The profile suite tests migration, adding a third device, missing layouts, simulated French and German layout options, editing and removal. The character test uses simulated device identifiers and a hidden window. It checks eight character results at scan code 0x27, including a device that should be ignored. It cannot reproduce physical key timing.
 
-For a change to input handling, also try real keyboards in a plain text editor. Alternate between them without a modifier and note the first and subsequent characters. Repeat after reconnecting the external keyboard. Check that pausing leaves manual layout selection alone. State which checks you ran and which you could not run.
+For a change to input handling, also try real keyboards in a plain text editor. Alternate without a modifier. Report only aggregate first-key and later mismatch counts. Never record the characters typed. Repeat after reconnecting the external keyboard. Check that pausing leaves manual layout selection alone. State which checks you ran and which you could not run.
 
 ## Submit a pull request
 
@@ -38,4 +39,4 @@ Keep each change focused. Explain the behavior before and after, link the issue,
 
 ## How reviews work
 
-Maintainer reviews may be assisted by Codex. Reviews consider project fit, correctness, safety, privacy, maintainability and test coverage. Please explain changes to startup behavior, dependencies, device data or network access explicitly. Contributors need one approving review before merging into main. New code changes dismiss stale approvals. Approval and merging are separate decisions.
+Codex may assist with review. AI feedback never substitutes for independent human approval. Reviews consider project fit, correctness, safety, privacy, maintainability and test coverage. Please explain changes to startup behavior, dependencies, device data or network access explicitly. Contributors need one approving review before merging into main. New code changes dismiss stale approvals. Approval and merging are separate decisions.
