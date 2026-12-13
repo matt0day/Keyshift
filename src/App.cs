@@ -3,18 +3,18 @@ using System.IO;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Threading;
+using System.Collections.Generic;
 using Microsoft.Win32;
 
+[assembly:System.Reflection.AssemblyVersion("2.0.0.0")]
+[assembly:System.Reflection.AssemblyProduct("Keyshift")]
+[assembly:System.Reflection.AssemblyDescription("Per-keyboard layouts for Windows")]
+
 partial class LayoutSwitch {
-    static readonly string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Keyshift");
-    static readonly string devices=Path.Combine(folder,"devices.txt");
-    static readonly string rules=Path.Combine(folder,"rules.txt");
     const string run=@"Software\Microsoft\Windows\CurrentVersion\Run";
     static string command="\""+Application.ExecutablePath+"\" --tray";
-    string laptop="",external="",candidate="";
-    string[] prefixes=new string[0];
-    bool learning;
     Dashboard panel;
+    Editor editor;
     static bool Startup {
         get { return (string)Registry.GetValue(@"HKEY_CURRENT_USER\"+run,"Keyshift","")==command; }
         set {
@@ -24,85 +24,86 @@ partial class LayoutSwitch {
             }
         }
     }
-    void LoadDevices() {
-        if(File.Exists(devices)) {
-            var ids=File.ReadAllLines(devices);
-            if(ids.Length==2 && ids[0]!=ids[1]) { laptop=ids[0]; external=ids[1]; }
-        }
-        if(File.Exists(rules)) prefixes=File.ReadAllLines(rules);
-        CacheDevices();
-    }
-    IntPtr LayoutFor(string id) {
-        if(String.IsNullOrEmpty(id)) return IntPtr.Zero;
-        if(id==laptop) return pt;
-        if(id==external) return us;
-        foreach(var rule in prefixes) {
-            var parts=rule.Split('|');
-            if(parts.Length==2 && parts[1].Length>0 && id.StartsWith(parts[1],StringComparison.OrdinalIgnoreCase))
-                return parts[0]=="PT"?pt:parts[0]=="US"?us:IntPtr.Zero;
-        }
-        if(id.StartsWith(@"\\?\ACPI#",StringComparison.OrdinalIgnoreCase)) return pt;
-        return id.StartsWith(@"\\?\HID#",StringComparison.OrdinalIgnoreCase)?us:IntPtr.Zero;
-    }
     void UpdateStatus(string s) {
-        if(learning || paused || tray==null) return;
-        tray.Text="Keyshift  /  "+s;
-        panel.Status=s; panel.Invalidate();
+        if(editor!=null || paused || tray==null) return;
+        var id=Name(lastDevice);
+        var a=entries.Find(x=>x.Device==id);
+        string text=s=="Switch failed"?s:(a==null?"Active":a.Name)+"   /   "+s;
+        if(panel.Status.Text==text) return;
+        panel.Status.Text=text;
+        tray.Text="Keyshift  /  "+text.Substring(0,Math.Min(48,text.Length));
+        panel.ActiveDevice=id;
+        panel.List.Invalidate();
     }
-    void Toggle() {
-        if(learning) return;
-        paused=!paused;
+    void Reload(int index) {
         verify.Stop();
-        panel.EnabledSwitch=!paused;
-        panel.Status=paused?"Paused":"Ready";
-        tray.Text="Keyshift  /  "+panel.Status;
-        panel.Invalidate();
+        FindLayouts(false);
+        LoadDevices();
+        panel.Render(entries,index);
+        tray.Text="Keyshift";
     }
-    void Setup() {
-        candidate="";
-        learning=!learning;
-        panel.SetupMode=learning;
-        panel.Status=learning?"Tap a key on the laptop":paused?"Paused":"Ready";
-        panel.Invalidate();
-    }
-    void Learn(IntPtr device) {
-        if(device==IntPtr.Zero || GetForegroundWindow()!=panel.Handle) return;
-        string id=Name(device);
-        if(id=="") return;
-        if(candidate=="") {candidate=id; panel.Status="Tap a key on the external keyboard"; panel.Invalidate(); return;}
-        if(candidate==id) return;
+    void Change(int action) {
+        if(editor!=null) return;
         try {
-            Directory.CreateDirectory(folder);
-            File.WriteAllLines(devices,new[]{candidate,id});
-            LoadDevices(); Setup();
-            UpdateStatus("Keyboards paired");
-        } catch(Exception e) { Setup(); MessageBox.Show(e.Message,"Keyshift"); }
+            int index=panel.List.SelectedIndex;
+            if(action==0) {
+                paused=!panel.Automatic.Checked;
+                verify.Stop();
+                tray.Text=paused?"Keyshift paused":"Keyshift";
+                panel.Render(entries,index);
+                return;
+            }
+            if(action==1) {Startup=panel.Launch.Checked; return;}
+            if(action==2) {Reload(index);return;}
+            if(action==3) {System.Diagnostics.Process.Start("ms-settings:regionlanguage");return;}
+            var next=new List<Assignment>(entries);
+            if(action==4) {
+                if(index<0 || MessageBox.Show(panel,"Remove this keyboard assignment?","Keyshift",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes) return;
+                next.RemoveAt(index);
+            } else {
+                verify.Stop();
+                if(action==5) index=-1;
+                using(var dialog=new Editor(index<0?null:entries[index],choices,entries)) {
+                    editor=dialog;
+                    try {
+                        if(dialog.ShowDialog(panel)!=DialogResult.OK) return;
+                        if(index<0) {index=next.Count;next.Add(dialog.Result);}
+                        else next[index]=dialog.Result;
+                    } finally {editor=null;}
+                }
+            }
+            Save(next);
+            Reload(index);
+        } catch(Exception e) {
+            if(action==1) panel.ResetLaunch(Startup);
+            MessageBox.Show(panel,e.Message,"Keyshift");
+        }
     }
     void ShowTray(bool hidden) {
         var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        panel=new Dashboard { Icon=icon, Launch=Startup };
-        panel.ActionClicked=delegate(int action) {
-            if(action==0) Toggle();
-            if(action==1) {
-                try { Startup=!Startup; panel.Launch=Startup; panel.Invalidate(); }
-                catch(Exception e){MessageBox.Show(e.Message,"Keyshift");}
-            }
-            if(action==2) Setup();
-            if(action==3) panel.Close();
-        };
+        panel=new Dashboard { Icon=icon };
+        panel.ResetLaunch(Startup);
+        panel.Render(entries,0);
+        panel.ActionClicked=Change;
         panel.FormClosing+=delegate(object sender,FormClosingEventArgs e) {
-            if(e.CloseReason==CloseReason.UserClosing) {e.Cancel=true; if(learning) Setup(); panel.Hide();}
+            if(e.CloseReason==CloseReason.UserClosing) {e.Cancel=true; panel.Hide();}
         };
-        EventHandler show=delegate {panel.Show(); panel.Activate();};
+        EventHandler show=delegate {
+            if(editor!=null){editor.Activate();return;}
+            panel.Show();panel.WindowState=FormWindowState.Normal;panel.Activate();
+        };
         var menu=new ContextMenuStrip();
         menu.Items.Add("Open Keyshift",null,show);
-        menu.Items.Add("Pause / resume",null,delegate {Toggle();});
+        menu.Items.Add("Pause / resume",null,delegate {if(editor==null) panel.Automatic.Checked=!panel.Automatic.Checked;});
+        menu.Items.Add("View releases on GitHub",null,delegate {
+            try {System.Diagnostics.Process.Start("https://github.com/matt0day/Keyshift/releases/latest");}
+            catch(Exception e){MessageBox.Show(e.Message,"Keyshift");}
+        });
         menu.Items.Add("Exit",null,delegate {Application.ExitThread();});
         tray=new NotifyIcon {Icon=icon,Text="Keyshift",Visible=true,ContextMenuStrip=menu};
         tray.MouseClick+=delegate(object sender,MouseEventArgs e){if(e.Button==MouseButtons.Left) show(null,null);};
-        if(!hidden || laptop=="") show(null,null);
-        if(laptop=="") Setup();
-        var timer=new System.Windows.Forms.Timer {Interval=300};
+        if(!hidden || entries.Count==0) show(null,null);
+        var timer=new System.Windows.Forms.Timer {Interval=350};
         timer.Tick+=delegate {if(signal.WaitOne(0)) show(null,null);};
         timer.Start();
         panel.Disposed+=delegate {timer.Dispose();};
@@ -117,11 +118,14 @@ partial class LayoutSwitch {
             using(signal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Keyshift.Show")) {
                 if(!first) {if(!hidden) signal.Set();return 0;}
                 FindLayouts(false);
-                if(pt==IntPtr.Zero || us==IntPtr.Zero) throw new Exception("Enable Portuguese (Portugal) and US keyboards in Windows Settings, then reopen Keyshift.");
                 var app=new LayoutSwitch();
                 app.LoadDevices();
                 try { app.ShowTray(hidden); Application.Run(); }
-                finally {app.tray.Dispose();app.panel.Dispose();app.DestroyHandle();}
+                finally {
+                    if(app.tray!=null) app.tray.Dispose();
+                    if(app.panel!=null) app.panel.Dispose();
+                    app.DestroyHandle();
+                }
             }
             return 0;
         } catch(Exception e) { MessageBox.Show(e.Message,"Keyshift");return 1; }

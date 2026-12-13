@@ -4,7 +4,7 @@ $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 New-Item -ItemType Directory bin -Force | Out-Null
 & $compiler /nologo /out:bin\Target.exe tests\Target.cs
 if($LASTEXITCODE){throw 'Target build failed'}
-& $compiler /nologo /out:bin\Test.exe /main:TestProgram src\*.cs tests\Test.cs
+& $compiler /nologo /out:bin\Test.exe /main:TestProgram src\*.cs tests\Test.cs tests\Profiles.cs
 if($LASTEXITCODE){throw 'Test build failed'}
 $p=Start-Process .\bin\Target.exe -WindowStyle Hidden -RedirectStandardOutput bin\chars.txt -PassThru
 try {

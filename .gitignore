@@ -5,3 +5,4 @@ obj/
 *.log
 devices.txt
 rules.txt
+keyboards.xml

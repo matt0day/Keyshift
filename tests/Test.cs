@@ -1,10 +1,14 @@
 using System;
 partial class LayoutSwitch {
     [STAThread] public static int TestMain(string[] args) {
+        System.Windows.Forms.Application.EnableVisualStyles();
         FindLayouts(false);
         if(us==IntPtr.Zero || pt==IntPtr.Zero) throw new Exception("Install both layouts first.");
         var app=new LayoutSwitch();
-        app.laptop="builtin"; app.external="wireless";
+        app.ProfileTests();
+        app.entries.Clear();
+        app.entries.Add(new Assignment {Device="builtin",Name="Laptop",Layout=Legacy("00000816")});
+        app.entries.Add(new Assignment {Device="wireless",Name="Desk",Layout=Legacy("00000409")});
         app.prefixes=new[]{"IGNORE|mouse","PT|internal"};
         string[] ids={"wireless","builtin","mouse","wireless","internal","wireless","builtin","wireless"};
         var win=new IntPtr(long.Parse(args[0]));

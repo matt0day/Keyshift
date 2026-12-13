@@ -1,36 +1,33 @@
-# Keyboard rules and troubleshooting
+# Keyshift user guide
 
-[Back to Keyshift](../README.md)
+[Back to the project](../README.md)
 
-## The wrong layout stays active
+## Choose a layout
 
-1. Press **Win + Space** to verify that both Portuguese (Portugal) and US are available. The language label can be English for both. Check the keyboard name in the list.
-2. Open Keyshift from the tray. Check that automatic switching is enabled. Choose **Pair keyboards**, keep the window focused and tap one key on the laptop, then one on the external keyboard.
-3. In a text editor, press the key immediately to the right of **L** a few times on each keyboard. With no modifiers, expect **ç** on Portuguese and **;** on US. If only the first character is wrong, see the timing note below.
-4. If this happens in just one application, compare with Notepad. Some elevated applications, games and remote desktops may ignore requests.
+Add a keyboard in Keyshift and tap a key on that device when prompted. Select a layout from the list. You can assign the same layout to several keyboards. Use **Edit** to change the name or layout and **Detect again** to bind an existing profile to a different device.
 
-Windows can process a first keystroke before the layout change arrives. Keyshift does not intercept and replay text. A tap of Shift before typing can help when the first character matters.
+The layout list comes from the current Windows session. If a layout is missing, open **Windows settings**, find your language, open its language options and add the keyboard. In Keyshift select **Refresh layouts**. If Windows has not loaded the layout yet, sign out and back in. A profile marked **Unavailable** is skipped until the layout returns or you select another one.
 
-## Pairing stalls or a mouse changes the layout
+An input method editor can have several internal modes. Keyshift switches Windows keyboard layouts and does not control those modes.
 
-Pairing needs two distinct keyboard device IDs. A receiver that exposes both keyboards as one device cannot distinguish them for Keyshift. Try a separate connection. Re-pair after changing ports if Windows assigns a different ID.
+## Troubleshooting
 
-Some mice and headsets expose a keyboard interface. If an extra interface triggers unwanted changes, add a local rule for that interface. Keep identifiers private.
+| Symptom | Try this |
+| --- | --- |
+| The first character has the previous layout | Windows can deliver it before switching. Tap Shift first if the first character matters. |
+| No change at all | Check that switching is on, confirm the layout with Win + Space, and try Notepad. Some applications ignore layout changes. |
+| The app says the keyboard is already assigned | Edit the existing entry. A shared receiver may expose multiple keyboards as a single device. |
+| A keyboard stopped working after reconnecting | Select its profile, choose **Edit → Detect again**, tap a key on that device, then save. |
+| A mouse button switches the layout | Remove an accidental assignment and check legacy rules. Some mice expose keyboard interfaces. |
 
-## Local settings and precedence
+## Local data
 
-Open `%LOCALAPPDATA%\Keyshift` in File Explorer. The app creates `devices.txt` when you pair. The first line is the laptop and the second is the external keyboard.
+Your profile list lives in `%LOCALAPPDATA%\Keyshift\keyboards.xml`. Keep it private. Exit Keyshift before backing it up or restoring it. The device identifiers are specific to your Windows installation. Starting with an empty list leaves unassigned keyboards alone.
 
-To override defaults, create `rules.txt` in that folder. Each line contains an uppercase action and a case-insensitive device prefix separated by a vertical bar. This illustrative example uses fictional hardware identifiers.
+On the first launch without an XML profile, Keyshift imports the previous version’s `devices.txt` if present. It keeps the original file. Existing `rules.txt` prefix overrides for PT, US and IGNORE still apply to unassigned devices. Exact assignments take priority. Exit Keyshift and rename the legacy rules file if you want to disable these overrides.
 
-```text
-IGNORE|\\?\HID#VID_1234&PID_ABCD&MI_01
-PT|\\?\HID#VID_1234&PID_ABCD
-US|\\?\HID#VID_ABCD&PID_1234
-```
+## Update or uninstall
 
-Exact paired paths take priority. Next, the first matching rule wins, so put specific exceptions first. Otherwise, ACPI keyboards use Portuguese and HID keyboards use US. Unknown device types are ignored. Exit and reopen Keyshift after editing rules.
+Right-click the tray icon and choose **Exit** before updating or uninstalling. Run the new installer to update. To uninstall, use Windows **Settings → Apps → Installed apps → Keyshift → Uninstall**. Your profile data stays in place for a future installation. Delete the remaining Keyshift settings folder if you want to remove those profiles.
 
-## Update or remove
-
-Before moving the executable, disable **Start at sign-in**. Exit from the tray. To update, replace the executable, run the new copy and re-enable startup if desired. To uninstall, delete the executable, any shortcuts and the Keyshift settings folder. The startup toggle controls the current user's Windows Run entry named Keyshift.
+For a portable copy, disable **Start at sign-in**, exit the app and remove the executable. If you move the portable file, enable startup again from its new location.

@@ -1,47 +1,53 @@
-![Keyshift — two keyboards, each with its own layout](assets/banner.svg)
+![Keyshift — per-keyboard layouts on Windows](assets/banner.svg)
 
 <p align="center">
-  <a href="https://github.com/matt0day/Keyshift/releases/latest/download/Keyshift.exe"><strong>Download for Windows x64</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/matt0day/Keyshift/releases/latest/download/Keyshift-Setup.exe"><strong>Download Windows installer</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/matt0day/Keyshift/releases/latest/download/Keyshift.exe">Portable version</a> &nbsp; · &nbsp;
   <a href="https://github.com/matt0day/Keyshift/releases">Release notes</a> &nbsp; · &nbsp;
-  <a href="https://github.com/users/matt0day/projects/1">Roadmap</a> &nbsp; · &nbsp;
-  <a href="CONTRIBUTING.md">Contribute</a>
+  <a href="https://github.com/users/matt0day/projects/1">Roadmap</a>
 </p>
 
 # Keyshift
 
-**Keyshift is a free, open-source Windows app that switches keyboard layouts as you type.** Use a Portuguese laptop keyboard at home and a US keyboard at your desk? Leave both connected. Keyshift checks which one you’re using and asks the active app to switch layouts for you.
+**Give each keyboard its own layout.** Keyshift is a free, open-source Windows tray app. It identifies the keyboard you type on and asks the active window to use the layout you picked for that device.
 
-| Keyboard | Windows layout | Key to the right of L |
-| --- | --- | :---: |
-| Built-in laptop | Portuguese (Portugal) | **ç** |
-| External keyboard | US (ANSI) | **;** |
+Use a French laptop with a US mechanical keyboard, a German keyboard at work, or several keyboards with the same layout. You can name each device and change its assignment at any time.
 
-<p align="center"><img src="assets/preview.png" width="420" alt="Keyshift window with Portuguese active, automatic switching on and start at sign-in enabled"></p>
+<p align="center"><img src="assets/preview.png" width="550" alt="Keyshift 2.0 showing an example laptop and desk keyboard, each assigned a different layout"></p>
 
-## Get started
+## Install on Windows
 
-You’ll need **Windows 10 or 11 x64**, .NET Framework 4.8 and two keyboards that Windows can distinguish. This release supports the Portuguese (Portugal) and US layout pair.
+Use **Windows 10 or 11 x64** with .NET Framework 4.8. Keyshift lists keyboard layouts available to your Windows session. It does not install language packs or select individual IME modes.
 
-1. **Check your layouts.** Press **Win + Space**. If either keyboard is missing, add it under your language’s keyboard options in Windows Settings. You can keep your display language.
-2. **[Download Keyshift.exe](https://github.com/matt0day/Keyshift/releases/latest/download/Keyshift.exe)** to a permanent folder and open it. The portable app is unsigned. No installer or extra driver is required.
-3. **Pair your keyboards.** Keep Keyshift in focus. Tap a key on the laptop, then on the external keyboard.
-4. **Try it in Notepad.** Type with each keyboard in turn. Use the table above to check the layout. Enable **Start at sign-in** if you want Keyshift to launch automatically.
+1. Download and run [Keyshift-Setup.exe](https://github.com/matt0day/Keyshift/releases/latest/download/Keyshift-Setup.exe). It installs for your account and adds a Start menu shortcut. The [portable executable](https://github.com/matt0day/Keyshift/releases/latest/download/Keyshift.exe) also runs without setup. Both files are unsigned. [Release checksums](https://github.com/matt0day/Keyshift/releases/latest/download/SHA256SUMS.txt) are available.
+2. Open **Keyshift → Add keyboard**. While the dialog is active, tap a key on the keyboard you want to identify.
+3. Give it a name, choose a Windows keyboard layout and select **Save**. Repeat for your other keyboards.
+4. Type in a text editor to try it. Enable **Start at sign-in** if you want automatic startup.
 
-Closing the window keeps the app running. Click the **K** tray icon for settings, or right-click to pause or exit.
+<p align="center"><img src="assets/editor.png" width="410" alt="Editing a keyboard name and selecting a Windows layout"></p>
 
-> [!NOTE]
-> Windows may process the first keystroke before a layout change arrives. Some games, elevated apps and remote desktops may ignore the request. See the [troubleshooting guide](docs/guide.md) for pairing, timing, device rules and removal.
+**Missing a layout?** Use **Windows settings** to add it under your language’s keyboard options. Return to Keyshift and select **Refresh layouts**. To reconnect a keyboard after a port change, select **Edit → Detect again**.
 
-## Privacy and design
+**Upgrading from 1.0?** Exit the previous copy from the tray before running setup. Keyshift imports your existing laptop and external assignments. If you moved from a portable copy, check the sign-in option in the new installation.
 
-Keyshift reads the device header from Windows Raw Input and requests a layout change from the focused window. It checks which layout the window accepted. It does not record typed characters or send data over the network. Paired device paths stay in your Windows profile.
+## Everyday use
 
-## Get involved
+| I want to… | What to do |
+| --- | --- |
+| Change a layout | Select a keyboard and choose **Edit**, or press Enter on the selected row. |
+| Stop switching temporarily | Uncheck **Automatic switching** or use the tray menu. |
+| Leave a device alone | Select its profile and choose **Remove**. Check any legacy override rules. |
+| Keep the app in the background | Close the window. Click the **K** tray icon to reopen it. |
+| Check for an update | Right-click the tray icon and choose **View releases on GitHub**. |
 
-- [Report a bug or propose a feature](https://github.com/matt0day/Keyshift/issues/new/choose). Keep device paths out of public reports.
-- [Explore the public roadmap](https://github.com/users/matt0day/projects/1) to see shipped work and ideas under discussion.
-- [Build and test the app](CONTRIBUTING.md) with the included C# build script. No NuGet packages are required.
+## Privacy and limitations
 
-## License
+Keyshift uses Windows Raw Input device headers. It stores keyboard names, device paths and layout identifiers locally. It does not log typed characters or send telemetry. Unassigned devices leave the current layout unchanged unless a legacy local rule applies.
 
-Keyshift is open source under the [MIT License](LICENSE). You can use, modify and redistribute it. Include the copyright and license notice with copies or substantial portions of the software.
+Windows can process a first keystroke before the switch arrives. Some games, elevated windows and remote desktops may ignore requests. Two keyboards that Windows reports as one device cannot be assigned separately. See the [user guide](docs/guide.md) for troubleshooting and removal.
+
+## Open source
+
+[Report an issue](https://github.com/matt0day/Keyshift/issues/new/choose) · [Read the contribution guide](CONTRIBUTING.md) · [Explore the roadmap](https://github.com/users/matt0day/projects/1)
+
+Keyshift is released under the [MIT License](LICENSE). You can use, modify and redistribute it with the license and copyright notice.

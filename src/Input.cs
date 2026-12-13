@@ -34,6 +34,7 @@ partial class LayoutSwitch : NativeWindow {
         return GetRawInputDeviceInfo(device,0x20000007,s,ref n)==uint.MaxValue ? "" : s.ToString();
     }
     static void FindLayouts(bool report) {
+        choices.Clear(); pt=us=IntPtr.Zero;
         var old=GetKeyboardLayout(0);
         var list=new IntPtr[GetKeyboardLayoutList(0,null)];
         int n=GetKeyboardLayoutList(list.Length,list);
@@ -45,6 +46,7 @@ partial class LayoutSwitch : NativeWindow {
                 string id=s.ToString();
                 string real=(string)Registry.GetValue(@"HKEY_CURRENT_USER\Keyboard Layout\Substitutes",id,id) ?? id;
                 if(report) Console.WriteLine("{0:X} {1} {2}",list[i].ToInt64(),id,real);
+                RegisterLayout(real,list[i]);
                 if(real=="00000816") pt=list[i];
                 if(real=="00000409") us=list[i];
             }
@@ -56,11 +58,11 @@ partial class LayoutSwitch : NativeWindow {
     [DllImport("user32")] static extern uint MapVirtualKeyEx(uint code,uint mode,IntPtr hkl);
     NotifyIcon tray;
     bool paused;
-    IntPtr target,desired;
+    IntPtr target,desired,lastDevice;
     uint thread;
     bool retry;
     System.Windows.Forms.Timer verify=new System.Windows.Forms.Timer {Interval=130};
-    static string LabelFor(IntPtr h) { return h==pt?"Portuguese (Portugal)":h==us?"US ANSI":"Other"; }
+
     LayoutSwitch() {
         CreateHandle(new CreateParams { Caption="KeyboardLayouts", Parent=new IntPtr(-3) });
         var r=new Registration { page=1, usage=6, flags=0x2100, target=Handle };
@@ -93,6 +95,7 @@ partial class LayoutSwitch : NativeWindow {
         if(paused || device==IntPtr.Zero || window==IntPtr.Zero) return;
         IntPtr layout; if(!cache.TryGetValue(device,out layout)) cache[device]=layout=LayoutFor(Name(device));
         if(layout==IntPtr.Zero) return;
+        lastDevice=device;
         desired=layout;
         target=window;
         var gui=new Gui {size=Marshal.SizeOf(typeof(Gui))};
@@ -110,11 +113,15 @@ partial class LayoutSwitch : NativeWindow {
     }
     protected override void WndProc(ref Message m) {
         if(m.Msg==0xFE && cache!=null) cache.Remove(m.LParam);
-        if(m.Msg==0xFF && (!paused || learning)) {
+        if(m.Msg==0xFF && (!paused || editor!=null)) {
             Header h;
             uint hs=(uint)Marshal.SizeOf(typeof(Header)),size=hs;
-            if(GetRawInputData(m.LParam,0x10000005,out h,ref size,hs)!=uint.MaxValue && h.type==1)
-                if(learning) Learn(h.device); else Route(h.device,GetForegroundWindow());
+            if(GetRawInputData(m.LParam,0x10000005,out h,ref size,hs)!=uint.MaxValue && h.type==1) {
+                if(editor!=null) {
+                    if(editor.Capturing && DateTime.UtcNow>=editor.ListenAfter && h.device!=IntPtr.Zero && GetForegroundWindow()==editor.Handle)
+                        editor.CaptureDevice(Name(h.device));
+                } else Route(h.device,GetForegroundWindow());
+            }
         }
         base.WndProc(ref m);
     }
