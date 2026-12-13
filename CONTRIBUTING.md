@@ -9,6 +9,7 @@ Use an interactive x64 Windows session with .NET Framework 4.8. The character in
 ```powershell
 git switch -c improve-keyboard-switching
 .\build.cmd
+.\tests\Check.ps1
 .\tests\Test.ps1
 ```
 
@@ -38,4 +39,4 @@ Keep each change focused. Explain the behavior before and after, link the issue,
 
 ## How reviews work
 
-Maintainer reviews may be assisted by Codex. Reviews consider project fit, correctness, safety, privacy, maintainability and test coverage. Please explain changes to startup behavior, dependencies, device data or network access explicitly. Contributors need one approving review before merging into main. New code changes dismiss stale approvals. Approval and merging are separate decisions.
+Codex may assist with review. AI feedback never substitutes for independent human approval. Reviews consider project fit, correctness, safety, privacy, maintainability and test coverage. Please explain changes to startup behavior, dependencies, device data or network access explicitly. Contributors need one approving review before merging into main. New code changes dismiss stale approvals. Approval and merging are separate decisions.

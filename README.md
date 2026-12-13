@@ -51,3 +51,7 @@ Windows can process a first keystroke before the switch arrives. Some games, ele
 [Report an issue](https://github.com/matt0day/Keyshift/issues/new/choose) · [Read the contribution guide](CONTRIBUTING.md) · [Explore the roadmap](https://github.com/users/matt0day/projects/1)
 
 Keyshift is released under the [MIT License](LICENSE). You can use, modify and redistribute it with the license and copyright notice.
+
+## Project safeguards
+
+[Report a security concern](SECURITY.md) · [Test and release checklist](docs/verification.md) · [Maintainer guide](docs/operations.md)
