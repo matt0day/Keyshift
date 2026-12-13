@@ -1,0 +1,34 @@
+# Contributing to Keyshift
+
+Start with the [open issues](https://github.com/matt0day/Keyshift/issues). For larger changes, open a proposal so people can discuss the expected behavior before implementation.
+
+## Build locally
+
+Use an interactive x64 Windows session with .NET Framework 4.8 and both Portuguese (Portugal) and US keyboard layouts enabled. Fork the repository, clone your fork, and run these commands from its root in PowerShell.
+
+```powershell
+git switch -c improve-keyboard-switching
+.\build.cmd
+.\tests\Test.ps1
+```
+
+The build produces `bin\Keyshift.exe` without any NuGet dependencies. Exit any running instance from the tray before trying a new build. All instances share the same local settings.
+
+## Where to make changes
+
+| File | Responsibility |
+| --- | --- |
+| [Input.cs](src/Input.cs) | Windows Raw Input, layout detection and focused-window requests |
+| [App.cs](src/App.cs) | Pairing, device rules, tray menu and sign-in preferences |
+| [Dashboard.cs](src/Dashboard.cs) | Settings window and interaction |
+| [tests](tests/) | Cross-process character checks |
+
+## Verify behavior
+
+The automated test uses simulated device identifiers and a hidden window. It checks eight character results at scan code 0x27, including a device that should be ignored. It cannot reproduce physical key timing.
+
+For a change to input handling, also try real keyboards in a plain text editor. Alternate between them without a modifier and note the first and subsequent characters. Repeat after reconnecting the external keyboard. Check that pausing leaves manual layout selection alone. State which checks you ran and which you could not run.
+
+## Submit a pull request
+
+Keep each change focused. Explain the behavior before and after, link the issue, and include a cropped screenshot for interface changes. Exclude executables, local settings, raw device paths and typed personal information. Contributions are covered by the [MIT license](LICENSE).
