@@ -32,3 +32,7 @@ For a change to input handling, also try real keyboards in a plain text editor. 
 ## Submit a pull request
 
 Keep each change focused. Explain the behavior before and after, link the issue, and include a cropped screenshot for interface changes. Exclude executables, local settings, raw device paths and typed personal information. Contributions are covered by the [MIT license](LICENSE).
+
+## How reviews work
+
+Maintainer reviews may be assisted by Codex. Reviews consider project fit, correctness, safety, privacy, maintainability and test coverage. Please explain changes to startup behavior, dependencies, device data or network access explicitly. Contributors need one approving review before merging into main. New code changes dismiss stale approvals. Approval and merging are separate decisions.
